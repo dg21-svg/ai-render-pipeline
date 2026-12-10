@@ -1,0 +1,13 @@
+{
+  "ai_generated": true,
+  "disclosure": "Generated with AI (Mistral 7B, Blender, sips)",
+  "prompt": "a purple cube",
+  "timestamp": "20261209_213609",
+  "models": {
+    "code_generation": "mistral:7b",
+    "rendering": "Blender 5.3.1",
+    "upscaling": "macOS sips 2x"
+  },
+  "generated_code_chars": 1845,
+  "output_path": "renders/20261209_213609_a_purple_cube.png"
+}
