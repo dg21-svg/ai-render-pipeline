@@ -71,7 +71,7 @@ Code only:""",
 def render_blender(script_code: str) -> str:
     """Execute Blender script with output validation"""
     with tempfile.NamedTemporaryFile(mode='w', suffix='.py', delete=False) as f:
-        f.write(script_code)
+        f.write(script_code.strip())
         script_path = f.name
 
     try:
