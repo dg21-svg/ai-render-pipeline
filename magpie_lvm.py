@@ -5,24 +5,26 @@ import subprocess
 import json
 import sys
 import time
-import requests
 
 
 def call_magpie_gateway(prompt: str, timeout: int = 120) -> str:
     """Call MAGPIE's LLM gateway (tries multiple providers via MAGPIE)."""
     try:
-        # MAGPIE gateway (default: localhost:3000 for web, or native service)
-        response = requests.post(
-            "http://127.0.0.1:3000/v1/messages",  # or check magpie web output for actual port
-            json={
-                "model": "claude-opus",  # MAGPIE will pool available models
-                "messages": [{"role": "user", "content": prompt}],
-                "max_tokens": 2000,
-            },
+        request = {
+            "model": "claude-opus",  # MAGPIE will pool available models
+            "messages": [{"role": "user", "content": prompt}],
+            "max_tokens": 2000,
+        }
+        response = subprocess.run(
+            ["curl", "-s", "-X", "POST", "-d", "@-", "http://127.0.0.1:3000/v1/messages"],
+            input=json.dumps(request).encode(),
+            capture_output=True,
             timeout=timeout
         )
-        if response.status_code == 200:
-            return response.json()["content"][0]["text"]
+        if response.returncode == 0:
+            data = json.loads(response.stdout.decode())
+            if "content" in data and len(data["content"]) > 0:
+                return data["content"][0].get("text", "")
     except Exception as e:
         # Gateway not running or unreachable
         pass
