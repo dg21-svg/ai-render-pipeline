@@ -1,0 +1,13 @@
+{
+  "ai_generated": true,
+  "disclosure": "Generated with AI (Mistral 7B, Blender, sips)",
+  "prompt": "a simple cube",
+  "timestamp": "20261209_220527",
+  "models": {
+    "code_generation": "mistral:7b",
+    "rendering": "Blender 5.3.1",
+    "upscaling": "macOS sips 2x"
+  },
+  "generated_code_chars": 553,
+  "output_path": "renders/20261209_220527_a_simple_cube.png"
+}
