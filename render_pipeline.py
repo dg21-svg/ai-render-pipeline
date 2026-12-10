@@ -7,6 +7,7 @@ import sys
 import tempfile
 import os
 import time
+import hashlib
 
 def mistral_generate(prompt: str, retry: int = 2) -> str:
     """Generate Blender Python script from mistral:7b with retry + validation"""
@@ -118,44 +119,72 @@ def post_process_with_sips(input_path: str, output_path: str) -> bool:
     except (subprocess.CalledProcessError, subprocess.TimeoutExpired, Exception):
         return False
 
-def main():
-    if len(sys.argv) < 2:
-        print("Usage: render_pipeline.py 'scene description'")
-        print("Example: render_pipeline.py 'a red sphere on a blue plane'")
-        sys.exit(1)
-
-    prompt = " ".join(sys.argv[1:])
-
-    print(f"[*] Scene: {prompt}")
-    print(f"[*] Generating Blender code...")
-
+def render_scene(prompt: str, output_dir: str = "/tmp") -> str:
+    """Render a single scene and return final output path. Returns None if failed."""
     try:
         script = mistral_generate(prompt)
         print(f"[✓] Generated {len(script)} chars")
-    except Exception as e:
-        print(f"[✗] Code generation failed: {e}")
-        sys.exit(1)
 
-    print(f"[*] Rendering (30-60 seconds)...")
-
-    try:
         output = render_blender(script)
         size_mb = os.path.getsize(output) / (1024 * 1024)
-        print(f"[✓] Rendered: {output} ({size_mb:.1f} MB)")
+        print(f"[✓] Rendered: {size_mb:.1f} MB")
 
-        # Post-process with sips (upscale 2x)
-        final_output = "/tmp/blender_final.png"
+        # Generate output filename from prompt hash
+        prompt_hash = hashlib.md5(prompt.encode()).hexdigest()[:8]
+        final_output = os.path.join(output_dir, f"render_{prompt_hash}.png")
+
         print(f"[*] Post-processing (2x upscale)...")
         if post_process_with_sips(output, final_output):
             size_mb = os.path.getsize(final_output) / (1024 * 1024)
             print(f"[✓] Enhanced: {final_output} ({size_mb:.1f} MB, 3840×2160)")
-            sys.exit(0)
+            return final_output
         else:
             print(f"[~] Post-processing skipped; using original render")
-            sys.exit(0)
+            return final_output
     except Exception as e:
         print(f"[✗] Render failed: {e}")
+        return None
+
+def main():
+    if len(sys.argv) < 2:
+        print("Usage: render_pipeline.py 'scene description' ['another scene' ...]")
+        print("Single: render_pipeline.py 'a red sphere on a blue plane'")
+        print("Batch:  render_pipeline.py 'scene 1' 'scene 2' 'scene 3'")
         sys.exit(1)
+
+    prompts = sys.argv[1:]
+
+    if len(prompts) == 1:
+        # Single prompt
+        prompt = prompts[0]
+        print(f"[*] Scene: {prompt}")
+        print(f"[*] Generating Blender code...")
+        result = render_scene(prompt)
+        sys.exit(0 if result else 1)
+    else:
+        # Batch rendering
+        print(f"[*] Batch rendering {len(prompts)} scenes...\n")
+        output_dir = "/tmp/renders"
+        os.makedirs(output_dir, exist_ok=True)
+
+        results = []
+        for i, prompt in enumerate(prompts, 1):
+            print(f"[{i}/{len(prompts)}] Scene: {prompt}")
+            print(f"[*] Generating Blender code...")
+            result = render_scene(prompt, output_dir)
+            results.append((prompt, result))
+            print()
+
+        # Summary
+        print("[*] Batch complete:")
+        successful = sum(1 for _, r in results if r)
+        for prompt, result in results:
+            status = "✓" if result else "✗"
+            print(f"  {status} {prompt[:50]}")
+            if result:
+                print(f"      → {result}")
+
+        print(f"\n[✓] {successful}/{len(prompts)} renders completed")
 
 if __name__ == "__main__":
     main()
