@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      :root {
+        --bg: #1a1a1a;
+        --accent: #ff6b35;
+        --text: #ffffff;
+        --font: 'Arial', sans-serif;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      html, body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: var(--bg);
+        font-family: var(--font);
+      }
+      #root {
+        width: 100%;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 30px;
+        padding: 100px;
+      }
+      #product-name {
+        font-size: 96px;
+        font-weight: bold;
+        color: var(--text);
+        text-align: center;
+        line-height: 1.1;
+      }
+      #tagline {
+        font-size: 48px;
+        color: var(--accent);
+        text-align: center;
+        font-weight: 500;
+      }
+      #cta {
+        font-size: 40px;
+        color: var(--text);
+        background: var(--accent);
+        padding: 20px 60px;
+        border-radius: 12px;
+        font-weight: bold;
+        margin-top: 30px;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="15" data-width="1920" data-height="1080">
+      <div id="product-name" data-start="0" data-duration="15">Your Product</div>
+      <div id="tagline" data-start="2" data-duration="13">Tagline goes here</div>
+      <div id="cta" data-start="10" data-duration="5">Shop Now</div>
+    </div>
+    <script>
+      const tl = gsap.timeline({ paused: true });
+
+      // Product name slides in from left
+      tl.fromTo("#product-name",
+        { x: -200, opacity: 0 },
+        { x: 0, opacity: 1, duration: 0.6, ease: "power3.out" },
+        0
+      );
+
+      // Tagline fades in
+      tl.fromTo("#tagline",
+        { opacity: 0, y: 20 },
+        { opacity: 1, y: 0, duration: 0.5, ease: "power2.out" },
+        0.3
+      );
+
+      // CTA button scales in
+      tl.fromTo("#cta",
+        { scale: 0, opacity: 0 },
+        { scale: 1, opacity: 1, duration: 0.4, ease: "back.out" },
+        10
+      );
+
+      window.__timelines["main"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

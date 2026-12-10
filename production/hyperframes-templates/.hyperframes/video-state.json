@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "historyId": "4fe03b5f-88ad-47b1-91b5-456bea8a716e",
+  "currentRevision": null,
+  "pendingChanges": false,
+  "files": {
+    "AGENTS.md": {
+      "hash": "41f39587f3f57f27b0752585b841600d7536c80ec39fe29d3c5bd2c051fe8d00",
+      "content": "/Users/dg21/.cache/hyperframes/history/4fe03b5f-88ad-47b1-91b5-456bea8a716e/blobs/41/41f39587f3f57f27b0752585b841600d7536c80ec39fe29d3c5bd2c051fe8d00"
+    },
+    "CLAUDE.md": {
+      "hash": "a51de3a9cf393a2a2b9b1912982cca014ca8f01a6e957fdb073ef1c2a9ade812",
+      "content": "/Users/dg21/.cache/hyperframes/history/4fe03b5f-88ad-47b1-91b5-456bea8a716e/blobs/a5/a51de3a9cf393a2a2b9b1912982cca014ca8f01a6e957fdb073ef1c2a9ade812"
+    },
+    "hyperframes.json": {
+      "hash": "53dbce1e19aa713cbb12ee0bc4d206143b45ab15e6ffbfcaa8f69572d4d24d50",
+      "content": "/Users/dg21/.cache/hyperframes/history/4fe03b5f-88ad-47b1-91b5-456bea8a716e/blobs/53/53dbce1e19aa713cbb12ee0bc4d206143b45ab15e6ffbfcaa8f69572d4d24d50"
+    },
+    "index.html": {
+      "hash": "223f6ef877ee66b7803694beda252a263a2a6932f7fa9254c4e33b6a0efbf316",
+      "content": "/Users/dg21/.cache/hyperframes/history/4fe03b5f-88ad-47b1-91b5-456bea8a716e/blobs/22/223f6ef877ee66b7803694beda252a263a2a6932f7fa9254c4e33b6a0efbf316"
+    },
+    "meta.json": {
+      "hash": "07a1837f426da64b9b7f3b86573ab1799057cfecc81da65df0e39ad13d7a06d6",
+      "content": "/Users/dg21/.cache/hyperframes/history/4fe03b5f-88ad-47b1-91b5-456bea8a716e/blobs/07/07a1837f426da64b9b7f3b86573ab1799057cfecc81da65df0e39ad13d7a06d6"
+    },
+    "package.json": {
+      "hash": "ac55fe2e32e1a185c781da6b20f98028861905671f2f73efc77be066a3ee037b",
+      "content": "/Users/dg21/.cache/hyperframes/history/4fe03b5f-88ad-47b1-91b5-456bea8a716e/blobs/ac/ac55fe2e32e1a185c781da6b20f98028861905671f2f73efc77be066a3ee037b"
+    }
+  },
+  "revisions": {},
+  "checks": {
+    "latest": null,
+    "revisions": {},
+    "unversioned": []
+  },
+  "snapshots": {
+    "latest": null,
+    "revisions": {},
+    "unversioned": []
+  },
+  "renders": {
+    "latest": {
+      "id": "eab57a29-2750-4ee6-92cf-60d44dee6b13",
+      "completedAt": 1796881084940,
+      "output": "/private/tmp/my-first-ugc-video/renders/my-first-ugc-video_2026-12-09_23-37-58.mp4",
+      "status": "completed",
+      "revision": null
+    },
+    "retainedRevisions": []
+  },
+  "pendingArtifactCleanup": []
+}
