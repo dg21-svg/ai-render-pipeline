@@ -11,7 +11,8 @@ def render_async(prompt: str) -> str:
     """Call Rust async pipeline: Mistral → Blender.
     Returns path to rendered PNG."""
     result = subprocess.run(
-        [str(BINARY), prompt],
+        [str(BINARY)],
+        input=prompt,
         capture_output=True,
         text=True,
         timeout=180

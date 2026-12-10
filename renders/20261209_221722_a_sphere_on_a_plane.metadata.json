@@ -1,0 +1,14 @@
+{
+  "ai_generated": true,
+  "disclosure": "Generated with AI (Python (sync), Mistral 7B, Blender, sips)",
+  "prompt": "a sphere on a plane",
+  "timestamp": "20261209_221722",
+  "models": {
+    "code_generation": "mistral:7b",
+    "rendering": "Blender 5.3.1",
+    "upscaling": "macOS sips 2x"
+  },
+  "backend": "Python (sync)",
+  "output_path": "/Users/dg21/ai-render-pipeline/renders/20261209_221722_a_sphere_on_a_plane.png",
+  "generated_code_chars": 887
+}

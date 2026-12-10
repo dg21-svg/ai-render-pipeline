@@ -1,0 +1,13 @@
+{
+  "ai_generated": true,
+  "disclosure": "Generated with AI (Rust (async I/O), Mistral 7B, Blender, sips)",
+  "prompt": "a golden spiral staircase with intricate railings",
+  "timestamp": "20261209_222858",
+  "models": {
+    "code_generation": "mistral:7b",
+    "rendering": "Blender 5.3.1",
+    "upscaling": "macOS sips 2x"
+  },
+  "backend": "Rust (async I/O)",
+  "output_path": "/Users/dg21/ai-render-pipeline/renders/20261209_222858_a_golden_spiral_stai.png"
+}

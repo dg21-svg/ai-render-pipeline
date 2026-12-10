@@ -89,22 +89,39 @@ impl AsyncPipeline {
     }
 
     pub async fn render_blender(&self, script_code: &str) -> Result<String, PipelineError> {
-        let temp_file = format!("/tmp/blender_script_{}.py", uuid::Uuid::new_v4());
+        let render_uuid = uuid::Uuid::new_v4();
+        let temp_script = format!("/tmp/blender_script_{}.py", render_uuid);
+        let output_path = format!("/tmp/blender_output_{}.png", render_uuid);
 
-        tokio::fs::write(&temp_file, script_code.trim())
+        // Replace hardcoded output path in script with unique path for this render
+        let script_modified = script_code
+            .replace(
+                "bpy.context.scene.render.filepath = '/tmp/blender_output.png'",
+                &format!("bpy.context.scene.render.filepath = '{}'", output_path),
+            );
+
+        tokio::fs::write(&temp_script, script_modified.trim())
             .await
             .map_err(|e| PipelineError::Io(e))?;
+
+        // Restrict temp script to owner only (0600)
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            tokio::fs::set_permissions(&temp_script, std::fs::Permissions::from_mode(0o600))
+                .await
+                .map_err(|e| PipelineError::Io(e))?;
+        }
 
         let output = Command::new("blender")
             .arg("-b")
             .arg("-P")
-            .arg(&temp_file)
+            .arg(&temp_script)
             .output()
             .await
             .map_err(|e| PipelineError::Io(e))?;
 
-        let output_path = "/tmp/blender_output.png";
-        if !tokio::fs::try_exists(output_path)
+        if !tokio::fs::try_exists(&output_path)
             .await
             .unwrap_or(false)
         {
@@ -114,7 +131,7 @@ impl AsyncPipeline {
                 stderr
             )))
         } else {
-            let metadata = tokio::fs::metadata(output_path)
+            let metadata = tokio::fs::metadata(&output_path)
                 .await
                 .map_err(|e| PipelineError::Io(e))?;
             if metadata.len() < 1000 {
@@ -123,7 +140,7 @@ impl AsyncPipeline {
                     metadata.len()
                 )))
             } else {
-                Ok(output_path.to_string())
+                Ok(output_path)
             }
         }
     }

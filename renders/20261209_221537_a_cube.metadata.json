@@ -1,0 +1,13 @@
+{
+  "ai_generated": true,
+  "disclosure": "Generated with AI (Rust (async I/O), Mistral 7B, Blender, sips)",
+  "prompt": "a cube",
+  "timestamp": "20261209_221537",
+  "models": {
+    "code_generation": "mistral:7b",
+    "rendering": "Blender 5.3.1",
+    "upscaling": "macOS sips 2x"
+  },
+  "backend": "Rust (async I/O)",
+  "output_path": "/Users/dg21/ai-render-pipeline/renders/20261209_221537_a_cube.png"
+}
