@@ -20,10 +20,11 @@ Create scene: {prompt}
 
 Your code MUST:
 1. Start with: import bpy
-2. Clear scene: bpy.ops.object.select_all(action='SELECT'); bpy.ops.object.delete()
-3. Create geometry and lighting
-4. Add camera: bpy.context.scene.camera = camera_object
-5. End with: bpy.ops.render.render(write_still=True)
+2. Set output: bpy.context.scene.render.filepath = '/tmp/blender_output.png'
+3. Clear scene: bpy.ops.object.select_all(action='SELECT'); bpy.ops.object.delete()
+4. Create geometry and lighting
+5. Add camera at good position and set as scene camera
+6. End with: bpy.ops.render.render(write_still=True)
 
 Code only:""",
         "stream": True
