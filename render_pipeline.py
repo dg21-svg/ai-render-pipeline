@@ -46,6 +46,12 @@ Code only:""",
                     except (json.JSONDecodeError, KeyError):
                         pass
 
+            text = text.strip()
+            if text.startswith("```"):
+                text = text[3:].lstrip("\n")
+            if text.endswith("```"):
+                text = text[:-3].rstrip("\n")
+
             # Validation: must contain import bpy and have substance
             if "import bpy" in text[:200] and len(text) > 300:
                 return text
