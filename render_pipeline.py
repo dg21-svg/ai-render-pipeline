@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Mistral → Blender rendering pipeline (production-ready with validation)"""
+"""Mistral → Blender rendering pipeline (async Rust with Python orchestration)"""
 
 import subprocess
 import json
@@ -10,6 +10,7 @@ import time
 import hashlib
 from datetime import datetime
 from security_check import run_security_check
+from rust_bridge import render_async
 
 def mistral_generate(prompt: str, retry: int = 2) -> str:
     """Generate Blender Python script from mistral:7b with retry + validation"""
@@ -134,7 +135,7 @@ def post_process_with_sips(input_path: str, output_path: str) -> bool:
     except (subprocess.CalledProcessError, subprocess.TimeoutExpired, Exception):
         return False
 
-def render_scene(prompt: str, output_dir: str = None) -> str:
+def render_scene(prompt: str, output_dir: str = None, use_rust: bool = True) -> str:
     """Render a single scene and return final output path. Returns None if failed."""
     if output_dir is None:
         output_dir = os.path.join(os.path.dirname(__file__), "renders")
@@ -142,12 +143,20 @@ def render_scene(prompt: str, output_dir: str = None) -> str:
     os.makedirs(output_dir, exist_ok=True)
 
     try:
-        script = mistral_generate(prompt)
-        script_len = len(script)
-        print(f"[✓] Generated {script_len} chars")
+        if use_rust:
+            # Use async Rust binary (connection pooling + tokio subprocess)
+            print(f"[*] Generating Blender code (async Rust)...")
+            temp_output = render_async(prompt)
+            script_len = "N/A"  # Rust doesn't expose code length
+            print(f"[✓] Generated and rendered")
+        else:
+            # Fallback to sync Python
+            script = mistral_generate(prompt)
+            script_len = len(script)
+            print(f"[✓] Generated {script_len} chars")
+            temp_output = render_blender(script)
 
-        output = render_blender(script)
-        size_mb = os.path.getsize(output) / (1024 * 1024)
+        size_mb = os.path.getsize(temp_output) / (1024 * 1024)
         print(f"[✓] Rendered: {size_mb:.1f} MB")
 
         # Generate output filename: timestamp + prompt slug
@@ -157,16 +166,17 @@ def render_scene(prompt: str, output_dir: str = None) -> str:
         final_output = os.path.join(output_dir, filename)
 
         print(f"[*] Post-processing (2x upscale)...")
-        if post_process_with_sips(output, final_output):
+        if post_process_with_sips(temp_output, final_output):
             size_mb = os.path.getsize(final_output) / (1024 * 1024)
             print(f"[✓] Enhanced: {final_output} ({size_mb:.1f} MB, 3840×2160)")
         else:
             print(f"[~] Post-processing skipped; using original render")
 
         # Write compliance metadata sidecar
+        backend = "Rust (async I/O)" if use_rust else "Python (sync)"
         metadata = {
             "ai_generated": True,
-            "disclosure": "Generated with AI (Mistral 7B, Blender, sips)",
+            "disclosure": f"Generated with AI ({backend}, Mistral 7B, Blender, sips)",
             "prompt": prompt,
             "timestamp": timestamp,
             "models": {
@@ -174,9 +184,12 @@ def render_scene(prompt: str, output_dir: str = None) -> str:
                 "rendering": "Blender 5.3.1",
                 "upscaling": "macOS sips 2x"
             },
-            "generated_code_chars": script_len,
+            "backend": backend,
             "output_path": final_output
         }
+        if script_len != "N/A":
+            metadata["generated_code_chars"] = script_len
+
         metadata_path = final_output.replace('.png', '.metadata.json')
         with open(metadata_path, 'w') as f:
             json.dump(metadata, f, indent=2)
