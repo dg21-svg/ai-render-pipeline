@@ -11,6 +11,9 @@ import hashlib
 from datetime import datetime
 from security_check import run_security_check
 from rust_bridge import render_async
+from metrics import MetricsLogger
+
+metrics = MetricsLogger("metrics.jsonl")
 
 def mistral_generate(prompt: str, retry: int = 2) -> str:
     """Generate Blender Python script from mistral:7b with retry + validation"""
@@ -142,6 +145,9 @@ def render_scene(prompt: str, output_dir: str = None, use_rust: bool = True) -> 
 
     os.makedirs(output_dir, exist_ok=True)
 
+    start_time = time.time()
+    backend = "Rust (async I/O)" if use_rust else "Python (sync)"
+
     try:
         if use_rust:
             # Use async Rust binary (connection pooling + tokio subprocess)
@@ -195,9 +201,13 @@ def render_scene(prompt: str, output_dir: str = None, use_rust: bool = True) -> 
             json.dump(metadata, f, indent=2)
         print(f"[✓] Metadata: {metadata_path}")
 
+        duration = time.time() - start_time
+        metrics.log_render(prompt, duration, success=True, backend=backend)
         return final_output
     except Exception as e:
         print(f"[✗] Render failed: {e}")
+        duration = time.time() - start_time
+        metrics.log_render(prompt, duration, success=False, error=str(e), backend=backend)
         return None
 
 def main():

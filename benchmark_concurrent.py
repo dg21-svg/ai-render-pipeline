@@ -7,6 +7,9 @@ import os
 import subprocess
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from render_pipeline import render_scene
+from metrics import MetricsLogger
+
+metrics = MetricsLogger("metrics.jsonl")
 
 def benchmark_concurrent_rust(prompts: list[str], workers: int = 3) -> float:
     """Render multiple scenes concurrently using async Rust binary."""
@@ -70,6 +73,15 @@ def main():
     print(f"  Rust (concurrent):   {rust_time:.1f}s")
     print(f"  Speedup:             {speedup:.2f}x")
     print(f"\n[✓] Rust async + concurrent spawning {speedup:.1f}x faster!")
+
+    # Log benchmark results
+    metrics.log_benchmark("sequential_python", py_time, len(prompts))
+    metrics.log_benchmark("concurrent_rust", rust_time, len(prompts), speedup)
+
+    # Show metrics summary
+    print(f"\n[*] Metrics written to metrics.jsonl")
+    summary = metrics.summary(limit=5)
+    print(f"[*] Recent events: {summary['total_events']} total, {summary['successful_renders']} successful renders")
 
 if __name__ == "__main__":
     main()
