@@ -1,20 +1,12 @@
-use clap::{Parser, Subcommand};
+use clap::Parser;
 use render_pipeline_rs::AsyncPipeline;
 
 #[derive(Parser)]
 #[command(name = "mistral-render")]
-#[command(about = "Async Rust renderer for Mistral → Blender pipeline")]
+#[command(about = "Async Rust renderer: Mistral → Blender → PNG")]
 struct Cli {
-    #[command(subcommand)]
-    command: Commands,
-}
-
-#[derive(Subcommand)]
-enum Commands {
-    /// Generate Blender code from prompt
-    Generate { prompt: String },
-    /// Render a scene (generate code + run Blender)
-    Render { prompt: String },
+    /// Scene description prompt
+    prompt: String,
 }
 
 #[tokio::main]
@@ -22,25 +14,16 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let cli = Cli::parse();
     let pipeline = AsyncPipeline::new();
 
-    match cli.command {
-        Commands::Generate { prompt } => {
-            match pipeline.mistral_generate(&prompt).await {
-                Ok(code) => println!("{}", code),
-                Err(e) => eprintln!("Error: {}", e),
-            }
-        }
-        Commands::Render { prompt } => {
-            match pipeline.mistral_generate(&prompt).await {
-                Ok(code) => {
-                    match pipeline.render_blender(&code).await {
-                        Ok(path) => println!("{}", path),
-                        Err(e) => eprintln!("Render error: {}", e),
-                    }
-                }
-                Err(e) => eprintln!("Generation error: {}", e),
-            }
-        }
-    }
+    eprintln!("[*] Generating Blender code for: {}", cli.prompt);
+    let code = pipeline.mistral_generate(&cli.prompt).await?;
+    eprintln!("[✓] Generated {} chars", code.len());
+
+    eprintln!("[*] Rendering with Blender...");
+    let path = pipeline.render_blender(&code).await?;
+    eprintln!("[✓] Rendered: {}", path);
+
+    // Output path to stdout for capture
+    println!("{}", path);
 
     Ok(())
 }
