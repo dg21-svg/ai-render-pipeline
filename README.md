@@ -28,7 +28,8 @@ ollama pull mistral:7b
 python3 /Users/dg21/ai-render-pipeline/render_pipeline.py "your scene description"
 ```
 
-**Output:** `/tmp/blender_final.png` (3840×2160 PNG, 2x upscaled via sips)
+**Output:** `./renders/YYYYMMDD_HHMMSS_prompt_slug.png` (3840×2160 PNG, 2x upscaled via sips)  
+**Metadata:** `./renders/YYYYMMDD_HHMMSS_prompt_slug.metadata.json` (AI disclosure info)
 
 ## Examples
 
@@ -86,6 +87,34 @@ PNG output (/tmp/blender_final.png, 3840×2160)
 **Blender hangs**
 - Timeout set to 120 seconds
 - Check if another Blender instance is running
+
+## Compliance & AI Disclosure
+
+Every render automatically generates a `.metadata.json` sidecar file containing:
+- **ai_generated**: True (disclosure flag)
+- **disclosure**: "Generated with AI (Mistral 7B, Blender, sips)"
+- **prompt**: Original text request
+- **timestamp**: When the render was created
+- **models**: Version info for all tools used
+- **generated_code_chars**: Length of generated Blender code
+
+### Before Publishing
+
+Verify all renders have valid metadata:
+```bash
+python3 check_compliance.py
+```
+
+Output:
+```
+[✓] 20261209_213609_a_purple_cube.png
+    Disclosure: Generated with AI (Mistral 7B, Blender, sips)
+    Prompt: a purple cube...
+
+[✓] All renders are compliant and safe to publish
+```
+
+This ensures renders always carry origin/disclosure information for safe public use.
 
 ## Configuration
 
