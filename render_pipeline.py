@@ -9,6 +9,7 @@ import os
 import time
 import hashlib
 from datetime import datetime
+from security_check import run_security_check
 
 def mistral_generate(prompt: str, retry: int = 2) -> str:
     """Generate Blender Python script from mistral:7b with retry + validation"""
@@ -181,6 +182,11 @@ def main():
         sys.exit(1)
 
     prompts = sys.argv[1:]
+
+    # Pre-flight security check
+    if not run_security_check():
+        print("[✗] Rendering blocked by security check")
+        sys.exit(1)
 
     if len(prompts) == 1:
         # Single prompt

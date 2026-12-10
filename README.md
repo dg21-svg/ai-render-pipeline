@@ -98,6 +98,23 @@ Every render automatically generates a `.metadata.json` sidecar file containing:
 - **models**: Version info for all tools used
 - **generated_code_chars**: Length of generated Blender code
 
+### Security Gate
+
+Before rendering, `render_pipeline.py` runs an optional security check with SkillSpector:
+```bash
+python3 security_check.py
+```
+
+- **Static analysis only** (--no-llm for speed)
+- **Optional**: If SkillSpector is not installed, rendering proceeds normally
+- **If installed**: Blocks rendering if risk score > 50 (CAUTION/DO_NOT_INSTALL)
+- Checks pipeline code for injection, exfiltration, supply chain, and AST vulnerabilities
+
+To install SkillSpector:
+```bash
+pip install skillspector
+```
+
 ### Before Publishing
 
 Verify all renders have valid metadata:
