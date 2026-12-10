@@ -1,0 +1,161 @@
+#!/usr/bin/env python3
+"""Mistral → Blender rendering pipeline (production-ready with validation)"""
+
+import subprocess
+import json
+import sys
+import tempfile
+import os
+import time
+
+def mistral_generate(prompt: str, retry: int = 2) -> str:
+    """Generate Blender Python script from mistral:7b with retry + validation"""
+    request = {
+        "model": "mistral:7b",
+        "prompt": f"""Generate ONLY valid Blender Python code. No explanations, no comments.
+Create scene: {prompt}
+
+Your code MUST:
+1. Start with: import bpy
+2. Clear scene: bpy.ops.object.select_all(action='SELECT'); bpy.ops.object.delete()
+3. Create geometry and lighting
+4. Add camera: bpy.context.scene.camera = camera_object
+5. End with: bpy.ops.render.render(write_still=True)
+
+Code only:""",
+        "stream": True
+    }
+
+    for attempt in range(retry):
+        try:
+            response = subprocess.run(
+                ["curl", "-s", "-X", "POST", "-d", "@-", "http://127.0.0.1:11434/api/generate"],
+                input=json.dumps(request).encode(),
+                capture_output=True,
+                timeout=120
+            )
+
+            text = ""
+            for line in response.stdout.decode().strip().split('\n'):
+                if line:
+                    try:
+                        text += json.loads(line)["response"]
+                    except (json.JSONDecodeError, KeyError):
+                        pass
+
+            # Validation: must contain import bpy and have substance
+            if "import bpy" in text[:200] and len(text) > 300:
+                return text
+            elif attempt < retry - 1:
+                print(f"[!] Code validation failed ({len(text)} chars), retrying...")
+                time.sleep(1)
+                continue
+            else:
+                raise ValueError(f"Generated code invalid or too short ({len(text)} chars)")
+
+        except subprocess.TimeoutExpired:
+            raise RuntimeError("Mistral API timeout (>120s)")
+        except Exception as e:
+            if attempt < retry - 1:
+                print(f"[!] Generation error: {e}, retrying...")
+                time.sleep(1)
+                continue
+            else:
+                raise
+
+    raise RuntimeError("Failed to generate valid code")
+
+def render_blender(script_code: str) -> str:
+    """Execute Blender script with output validation"""
+    with tempfile.NamedTemporaryFile(mode='w', suffix='.py', delete=False) as f:
+        f.write(script_code)
+        script_path = f.name
+
+    try:
+        result = subprocess.run(
+            ["blender", "-b", "-P", script_path],
+            capture_output=True,
+            timeout=120,
+            text=True
+        )
+
+        output_path = "/tmp/blender_output.png"
+
+        # Verify output exists
+        if not os.path.exists(output_path):
+            stderr = result.stderr or "unknown error"
+            raise RuntimeError(f"Blender failed to produce output: {stderr}")
+
+        size = os.path.getsize(output_path)
+        if size < 1000:
+            raise RuntimeError(f"Output invalid (size: {size} bytes)")
+
+        return output_path
+
+    except subprocess.TimeoutExpired:
+        raise RuntimeError("Blender render timeout (>120s)")
+    finally:
+        if os.path.exists(script_path):
+            os.unlink(script_path)
+
+def post_process_with_sips(input_path: str, output_path: str) -> bool:
+    """Upscale 2x using macOS sips tool. Returns True if successful, False to use original."""
+    try:
+        # sips resizes in-place, so copy first
+        import shutil
+        shutil.copy(input_path, output_path)
+        # Upscale 2x (1920x1080 → 3840x2160)
+        subprocess.run(
+            ["sips", "-z", "2160", "3840", output_path],
+            check=True,
+            timeout=30,
+            capture_output=True
+        )
+        size = os.path.getsize(output_path)
+        if size > 1024:
+            return True
+        return False
+    except (subprocess.CalledProcessError, subprocess.TimeoutExpired, Exception):
+        return False
+
+def main():
+    if len(sys.argv) < 2:
+        print("Usage: render_pipeline.py 'scene description'")
+        print("Example: render_pipeline.py 'a red sphere on a blue plane'")
+        sys.exit(1)
+
+    prompt = " ".join(sys.argv[1:])
+
+    print(f"[*] Scene: {prompt}")
+    print(f"[*] Generating Blender code...")
+
+    try:
+        script = mistral_generate(prompt)
+        print(f"[✓] Generated {len(script)} chars")
+    except Exception as e:
+        print(f"[✗] Code generation failed: {e}")
+        sys.exit(1)
+
+    print(f"[*] Rendering (30-60 seconds)...")
+
+    try:
+        output = render_blender(script)
+        size_mb = os.path.getsize(output) / (1024 * 1024)
+        print(f"[✓] Rendered: {output} ({size_mb:.1f} MB)")
+
+        # Post-process with sips (upscale 2x)
+        final_output = "/tmp/blender_final.png"
+        print(f"[*] Post-processing (2x upscale)...")
+        if post_process_with_sips(output, final_output):
+            size_mb = os.path.getsize(final_output) / (1024 * 1024)
+            print(f"[✓] Enhanced: {final_output} ({size_mb:.1f} MB, 3840×2160)")
+            sys.exit(0)
+        else:
+            print(f"[~] Post-processing skipped; using original render")
+            sys.exit(0)
+    except Exception as e:
+        print(f"[✗] Render failed: {e}")
+        sys.exit(1)
+
+if __name__ == "__main__":
+    main()
