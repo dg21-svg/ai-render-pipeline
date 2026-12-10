@@ -138,7 +138,7 @@ def post_process_with_sips(input_path: str, output_path: str) -> bool:
     except (subprocess.CalledProcessError, subprocess.TimeoutExpired, Exception):
         return False
 
-def render_scene(prompt: str, output_dir: str = None, use_rust: bool = True) -> str:
+def render_scene(prompt: str, output_dir: str = None, use_rust: bool = True, use_magpie: bool = False) -> str:
     """Render a single scene and return final output path. Returns None if failed."""
     if output_dir is None:
         output_dir = os.path.join(os.path.dirname(__file__), "renders")
@@ -149,7 +149,15 @@ def render_scene(prompt: str, output_dir: str = None, use_rust: bool = True) -> 
     backend = "Rust (async I/O)" if use_rust else "Python (sync)"
 
     try:
-        if use_rust:
+        if use_magpie:
+            # Use MAGPIE for LLM provider routing (Claude/Kimi fallback)
+            print(f"[*] Generating Blender code (MAGPIE gateway)...")
+            from magpie_lvm import generate_blender_code
+            script = generate_blender_code(prompt)
+            script_len = len(script)
+            print(f"[✓] Generated {script_len} chars")
+            temp_output = render_blender(script)
+        elif use_rust:
             # Use async Rust binary (connection pooling + tokio subprocess)
             print(f"[*] Generating Blender code (async Rust)...")
             temp_output = render_async(prompt)
