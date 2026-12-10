@@ -10,6 +10,13 @@ Local offline text-to-3D rendering system combining Ollama (mistral:7b) with Ble
 - Python 3.7+
 
 **Start Ollama:**
+
+Via PM2 (recommended—auto-restart on crash):
+```bash
+pm2 start ecosystem.config.js
+```
+
+Or via Homebrew:
 ```bash
 brew services start ollama
 ollama pull mistral:7b
@@ -21,7 +28,7 @@ ollama pull mistral:7b
 python3 /Users/dg21/ai-render-pipeline/render_pipeline.py "your scene description"
 ```
 
-**Output:** `/tmp/blender_output.png` (1920×1080 PNG)
+**Output:** `/tmp/blender_final.png` (3840×2160 PNG, 2x upscaled via sips)
 
 ## Examples
 
@@ -54,8 +61,10 @@ Ollama API (localhost:11434)
 Mistral 7B generates Python code
     ↓
 Blender headless execution (-b -P script.py)
+    ↓ 1920×1080 PNG
+sips upscale 2x
     ↓
-PNG output (/tmp/blender_output.png)
+PNG output (/tmp/blender_final.png, 3840×2160)
 ```
 
 ## Limitations
