@@ -1,18 +1,51 @@
 # UGC Creator Workflow with HyperFrames
 
 ## Overview
-HyperFrames generates short-form video content (MP4) from HTML/CSS compositions. Perfect for templated UGC ads, product showcases, and batch video generation.
+Automated end-to-end UGC video generation: product brief → Claude-generated copy → HyperFrames render → MP4 (ready to upload).
 
 ## Quick Start
+
+### Generate a single video
+```bash
+python3 generate_ugc_video.py "Sustainable phone case, waterproof, premium materials" my-phone-case
+```
+
+Output: `ugc-videos/my-phone-case.mp4`
+
+**What happens:**
+1. Ollama generates copy: product name, tagline, CTA
+2. Injects into HyperFrames template
+3. Renders to MP4 (5-6 seconds)
+4. Saves to `ugc-videos/`
+
+### Batch generate 50+ videos
+Create `products.json`:
+```json
+[
+  {"brief": "Sustainable phone case, waterproof, premium", "name": "eco-phone-case"},
+  {"brief": "Wireless earbuds, 30hr battery, ANC", "name": "premium-earbuds"},
+  {"brief": "Smart watch, fitness tracking, water resistant", "name": "fitness-watch"}
+]
+```
+
+Then:
+```bash
+python3 batch_ugc_videos.py products.json
+```
+
+Or CSV format (`products.csv`):
+```
+brief,name
+"Sustainable phone case, waterproof, premium",eco-phone-case
+"Wireless earbuds, 30hr battery, ANC",premium-earbuds
+```
+
+## Manual Editing (if needed)
 
 ### Edit the template
 ```bash
 cd hyperframes-templates
-# Edit index.html to change:
-# - Product name
-# - Tagline
-# - CTA button text
-# - Colors (--accent, --bg, --text)
+# Edit index.html to change colors, fonts, timing
 ```
 
 ### Preview live
@@ -22,34 +55,41 @@ npx hyperframes preview
 # Opens http://localhost:3002/#project/my-first-ugc-video
 ```
 
-### Render to MP4
-```bash
-cd hyperframes-templates
-npx hyperframes render --quality standard --fps 30
-# Output: renders/my-first-ugc-video_TIMESTAMP.mp4
-# Copy to: ../ugc-videos/
-```
-
 ## Template Structure
 - **Product name**: 96px, slides in from left at 0s
 - **Tagline**: 48px accent color, fades in at 2s
 - **CTA button**: Scales in at 10s, full duration 15s
 
-## Batch Production
-To generate 50 product variations:
-1. Duplicate `hyperframes-templates/index.html` → `index-product-2.html`
-2. Edit product details
-3. Run `npx hyperframes render` for each
-4. All MP4s saved to `ugc-videos/`
+## LLM Configuration
+- **Primary**: Ollama (Mistral 7B) — always available
+- **Fallback**: MAGPIE (if started on localhost:3000)
+- **Fallback**: Direct Claude API (if configured in magpie_lvm.py)
 
-## Integration with ai-render-pipeline
-Future: pipe Claude-generated product copy from `magpie_lvm.py` into HyperFrames templates to fully automate UGC generation.
+To use Claude instead of Ollama:
+1. Set `ANTHROPIC_API_KEY` environment variable
+2. Edit `magpie_lvm.py` to call Claude directly
 
 ## Files
+- `generate_ugc_video.py` — Single video generation (brief → MP4)
+- `batch_ugc_videos.py` — Batch generation from JSON/CSV
 - `hyperframes-templates/` — Source template (edit and render)
 - `ugc-videos/` — Output MP4 files (ready to upload)
 
-## Requirements
-- Node.js 22+ (already installed)
-- 5-10 seconds per 15-second render (hardware GPU)
-- File size: ~130 KB per 15-second video
+## Performance
+- **Per-video time**: 5-6 seconds render + LLM generation time
+- **File size**: ~130 KB per 15-second MP4
+- **Quality**: 1920×1080 @ 30fps, standard profile
+- **Cost**: Free (Ollama), or your API credits (Claude/MAGPIE)
+
+## Examples
+
+```bash
+# Single product
+python3 generate_ugc_video.py "Ergonomic mouse, wireless, silent clicks" gaming-mouse
+
+# Batch e-commerce (10 products in 1 minute)
+python3 batch_ugc_videos.py shopify_catalog.json
+
+# Output: ugc-videos/gaming-mouse.mp4, etc.
+# Ready to upload to TikTok, Instagram Reels, YouTube Shorts
+```
