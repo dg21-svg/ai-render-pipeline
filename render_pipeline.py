@@ -8,6 +8,7 @@ import tempfile
 import os
 import time
 import hashlib
+from datetime import datetime
 
 def mistral_generate(prompt: str, retry: int = 2) -> str:
     """Generate Blender Python script from mistral:7b with retry + validation"""
@@ -119,8 +120,13 @@ def post_process_with_sips(input_path: str, output_path: str) -> bool:
     except (subprocess.CalledProcessError, subprocess.TimeoutExpired, Exception):
         return False
 
-def render_scene(prompt: str, output_dir: str = "/tmp") -> str:
+def render_scene(prompt: str, output_dir: str = None) -> str:
     """Render a single scene and return final output path. Returns None if failed."""
+    if output_dir is None:
+        output_dir = os.path.join(os.path.dirname(__file__), "renders")
+
+    os.makedirs(output_dir, exist_ok=True)
+
     try:
         script = mistral_generate(prompt)
         print(f"[✓] Generated {len(script)} chars")
@@ -129,9 +135,11 @@ def render_scene(prompt: str, output_dir: str = "/tmp") -> str:
         size_mb = os.path.getsize(output) / (1024 * 1024)
         print(f"[✓] Rendered: {size_mb:.1f} MB")
 
-        # Generate output filename from prompt hash
-        prompt_hash = hashlib.md5(prompt.encode()).hexdigest()[:8]
-        final_output = os.path.join(output_dir, f"render_{prompt_hash}.png")
+        # Generate output filename: timestamp + prompt slug
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        prompt_slug = prompt[:30].lower().replace(" ", "_")[:20]
+        filename = f"{timestamp}_{prompt_slug}.png"
+        final_output = os.path.join(output_dir, filename)
 
         print(f"[*] Post-processing (2x upscale)...")
         if post_process_with_sips(output, final_output):
@@ -164,14 +172,12 @@ def main():
     else:
         # Batch rendering
         print(f"[*] Batch rendering {len(prompts)} scenes...\n")
-        output_dir = "/tmp/renders"
-        os.makedirs(output_dir, exist_ok=True)
 
         results = []
         for i, prompt in enumerate(prompts, 1):
             print(f"[{i}/{len(prompts)}] Scene: {prompt}")
             print(f"[*] Generating Blender code...")
-            result = render_scene(prompt, output_dir)
+            result = render_scene(prompt)
             results.append((prompt, result))
             print()
 
