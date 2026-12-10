@@ -129,7 +129,8 @@ def render_scene(prompt: str, output_dir: str = None) -> str:
 
     try:
         script = mistral_generate(prompt)
-        print(f"[✓] Generated {len(script)} chars")
+        script_len = len(script)
+        print(f"[✓] Generated {script_len} chars")
 
         output = render_blender(script)
         size_mb = os.path.getsize(output) / (1024 * 1024)
@@ -145,10 +146,29 @@ def render_scene(prompt: str, output_dir: str = None) -> str:
         if post_process_with_sips(output, final_output):
             size_mb = os.path.getsize(final_output) / (1024 * 1024)
             print(f"[✓] Enhanced: {final_output} ({size_mb:.1f} MB, 3840×2160)")
-            return final_output
         else:
             print(f"[~] Post-processing skipped; using original render")
-            return final_output
+
+        # Write compliance metadata sidecar
+        metadata = {
+            "ai_generated": True,
+            "disclosure": "Generated with AI (Mistral 7B, Blender, sips)",
+            "prompt": prompt,
+            "timestamp": timestamp,
+            "models": {
+                "code_generation": "mistral:7b",
+                "rendering": "Blender 5.3.1",
+                "upscaling": "macOS sips 2x"
+            },
+            "generated_code_chars": script_len,
+            "output_path": final_output
+        }
+        metadata_path = final_output.replace('.png', '.metadata.json')
+        with open(metadata_path, 'w') as f:
+            json.dump(metadata, f, indent=2)
+        print(f"[✓] Metadata: {metadata_path}")
+
+        return final_output
     except Exception as e:
         print(f"[✗] Render failed: {e}")
         return None
